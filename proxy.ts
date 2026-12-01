@@ -1,3 +1,4 @@
+import { crmSitesRedirect } from "@/lib/crm-sites-routing";
 import { NextRequest, NextResponse } from "next/server";
 import { isLocalCrmBypassEnabled, parseSessionToken, sessionCookieName } from "@/lib/crm-auth";
 
@@ -8,7 +9,7 @@ const PROTECTED_PREFIXES = ["/crm", "/api/crm", "/codex", "/api/codex"];
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (process.env.CRM_SITES_CUTOVER === "1" && (pathname === "/crm" || pathname.startsWith("/crm/")) && !(pathname === "/crm/login" && /^\/codex(?:\/|$)/.test(req.nextUrl.searchParams.get("next") || ""))) {
-    const target = new URL(pathname + req.nextUrl.search,"https://glyph-personal-crm.milkyfield261.chatgpt.site");
+    const target = crmSitesRedirect(pathname,req.nextUrl.search);
     return NextResponse.redirect(target,307);
   }
   if (process.env.CRM_SITES_CUTOVER === "1" && pathname.startsWith("/api/crm") && !pathname.startsWith("/api/crm/mcp") && pathname !== "/api/crm/auth") {
