@@ -7,6 +7,14 @@ const PROTECTED_PREFIXES = ["/crm", "/api/crm", "/codex", "/api/codex"];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (process.env.CRM_SITES_CUTOVER === "1" && (pathname === "/crm" || pathname.startsWith("/crm/")) && !(pathname === "/crm/login" && /^\/codex(?:\/|$)/.test(req.nextUrl.searchParams.get("next") || ""))) {
+    const target = new URL(pathname + req.nextUrl.search,"https://glyph-personal-crm.milkyfield261.chatgpt.site");
+    return NextResponse.redirect(target,307);
+  }
+  if (process.env.CRM_SITES_CUTOVER === "1" && pathname.startsWith("/api/crm") && !pathname.startsWith("/api/crm/mcp") && pathname !== "/api/crm/auth") {
+    return NextResponse.json({error:"This CRM has moved to Sites. Open the new CRM to continue."},{status:410});
+  }
+
   if (!PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return NextResponse.next();
   if (isLocalCrmBypassEnabled()) return NextResponse.next();
   if (

@@ -1,3 +1,4 @@
+import { forwardLegacyMcp } from "@/lib/crm-sites-mcp";
 import { NextResponse } from "next/server";
 import { buildActivitySummary, buildContactBrief, buildDailyDigest, buildDealBrief, buildPipelineHealth, compareActualsToTargets, listDueOrOverdueTasks, listRecentActivities } from "@/lib/crm-analytics";
 import { getStore, id, now, recordLeadStage, saveStore } from "@/lib/crm-store";
@@ -729,6 +730,8 @@ export async function POST(req: Request) {
   if (!payload) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
+
+  if (process.env.CRM_SITES_CUTOVER === "1" && principal) return forwardLegacyMcp(payload,principal);
 
   if (Array.isArray(payload)) {
     if (!payload.length) return NextResponse.json({ error: "Empty batch" }, { status: 400 });

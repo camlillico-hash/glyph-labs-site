@@ -1,8 +1,11 @@
+import { forwardStrengthTest } from "@/lib/crm-sites-intake";
 import { NextResponse } from "next/server";
 import { id, now, type StrengthTestAnswer, type StrengthTestSubmission } from "@/lib/crm-store";
 import { ensureStrengthTestLead, getStrengthTestStore, saveStrengthTestStore } from "@/app/api/strength-test/_lib";
 
 export async function POST(req: Request) {
+  const forwarded = await forwardStrengthTest(req,"/submit");
+  if (forwarded) return forwarded;
   try {
     const body = await req.json().catch(() => ({}));
     const firstName = String(body?.firstName || "").trim();

@@ -1,3 +1,4 @@
+import { forwardStrengthTest } from "@/lib/crm-sites-intake";
 import { NextResponse } from "next/server";
 import { now } from "@/lib/crm-store";
 import { ensureStrengthTestLead, getStrengthTestStore, saveStrengthTestStore } from "@/app/api/strength-test/_lib";
@@ -22,6 +23,8 @@ function checkRateLimit(key: string) {
 }
 
 export async function POST(req: Request) {
+  const forwarded = await forwardStrengthTest(req,"/lead");
+  if (forwarded) return forwarded;
   try {
     const body = await req.json().catch(() => ({}));
     const firstName = String(body?.firstName || "").trim();
