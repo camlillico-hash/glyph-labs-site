@@ -1,11 +1,14 @@
+import { forwardStrengthTest } from "@/lib/crm-sites-intake";
 import { NextResponse } from "next/server";
 import { buildStrengthTestPdf } from "@/lib/strength-test-pdf";
 import { getStrengthTestStore } from "@/app/api/strength-test/_lib";
 import { scoreLabel, sectionMax } from "@/lib/strength-test-score";
 
-export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
+    const forwarded = await forwardStrengthTest(req,`/submissions/${encodeURIComponent(id)}/pdf`);
+    if (forwarded) return forwarded;
     const { store } = await getStrengthTestStore();
     const submission = (store.strengthTests || []).find((s) => s.id === id);
 

@@ -92,7 +92,7 @@ async function verifyAccessToken(token: string): Promise<Claims | null> {
 
 export async function resolveCrmMcpPrincipal(req: Request): Promise<Principal | null> {
   const keyAccess = getCrmMcpAccess(req);
-  if (keyAccess) return { access: keyAccess, source: "key" };
+  if (keyAccess) return { access: keyAccess, source: "key", ...(process.env.CRM_SITES_CUTOVER === "1" ? {accountId: process.env.CRM_SITES_ACCOUNT_ID} : {}) };
   const authorization = req.headers.get("authorization") || "";
   if (!authorization.toLowerCase().startsWith("bearer ")) return null;
   const claims = await verifyAccessToken(authorization.slice(7).trim());
@@ -102,6 +102,11 @@ export async function resolveCrmMcpPrincipal(req: Request): Promise<Principal | 
   const verifiedClaimName = String(process.env.CRM_MCP_OAUTH_EMAIL_VERIFIED_CLAIM || "email_verified");
   const email = String(claims[claimName] || "").trim().toLowerCase();
   if (!email || claims[verifiedClaimName] !== true) return null;
+  if (process.env.CRM_SITES_CUTOVER === "1") {
+    const scopes = String(claims.scope || "").split(/\s+/);
+    if (email !== "camlillico@gmail.com" || !process.env.CRM_SITES_ACCOUNT_ID || (!scopes.includes("crm:read") && !scopes.includes("crm:write"))) return null;
+    return {access:scopes.includes("crm:write")?"write":"read",accountId:process.env.CRM_SITES_ACCOUNT_ID,source:"oauth"};
+  }
   const user = await getUserByEmail(email).catch(() => null);
   if (!user) return null;
   const memberships = await getUserAccountIds(user.id).catch(() => []);
